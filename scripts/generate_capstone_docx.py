@@ -250,8 +250,8 @@ def build_docx() -> None:
                     "One-line summary",
                     "A spec-driven FastAPI + React full-stack support platform built across Day 19 and hardened on Day 20 with JWT RBAC, SLA tracking, slowapi rate limiting, PII-masked AI triage with deterministic fallback, persistent JSON vector-cached KB search, OpenTelemetry observability, and WCAG AA accessibility.",
                 ],
-                ["Repo / project link (Day 20 Final)", REPO_DAY20_URL],
                 ["Repo / project link (Day 19 Baseline)", REPO_DAY19_URL],
+                ["Repo / project link (Day 20 Final)", REPO_DAY20_URL],
             ],
             [2600, 6800],
         )
