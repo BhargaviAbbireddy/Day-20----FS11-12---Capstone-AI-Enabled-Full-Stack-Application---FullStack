@@ -1,0 +1,8 @@
+$ python -m pip_audit -r backend/requirements.txt
+No known vulnerabilities found
+
+$ cd frontend && npm audit --audit-level=high
+found 0 vulnerabilities
+
+$ docker compose config --quiet
+Docker Compose version v5.8.1 -> exit code 0 (YAML valid; Docker Desktop daemon not running on host)

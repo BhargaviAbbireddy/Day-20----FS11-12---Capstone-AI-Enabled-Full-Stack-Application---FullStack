@@ -53,7 +53,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
           <button
             type="button"
             role="tab"
+            id="tab-login"
             aria-selected={mode === 'login'}
+            aria-controls="auth-form-panel"
             className={mode === 'login' ? 'tab-btn active' : 'tab-btn'}
             onClick={() => {
               setMode('login');
@@ -65,7 +67,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
           <button
             type="button"
             role="tab"
+            id="tab-register"
             aria-selected={mode === 'register'}
+            aria-controls="auth-form-panel"
             className={mode === 'register' ? 'tab-btn active' : 'tab-btn'}
             onClick={() => {
               setMode('register');
@@ -76,7 +80,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="stack-form">
+        <div
+          id="auth-form-panel"
+          role="tabpanel"
+          aria-labelledby={mode === 'login' ? 'tab-login' : 'tab-register'}
+        >
+          <form onSubmit={handleSubmit} className="stack-form">
           {mode === 'register' && (
             <div className="field">
               <label htmlFor="auth-name">Full Name</label>
@@ -126,7 +135,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
           <button type="submit" className="btn btn-primary full-width" disabled={loading}>
             {loading ? 'Signing in...' : mode === 'login' ? 'Sign In' : 'Create Account'}
           </button>
-        </form>
+          </form>
+        </div>
 
         <div className="demo-box">
           <p className="demo-title">Synthetic Demo Personas (Local Training Data Only)</p>

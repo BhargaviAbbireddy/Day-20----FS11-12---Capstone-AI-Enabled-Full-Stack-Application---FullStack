@@ -170,6 +170,8 @@ class KBSearchResult(BaseModel):
     message: str
     hits: list[KBHit]
     latency_ms: float
+    cache_hit: bool = False
+    index_source: str = "rebuilt"
 
 
 class AITelemetryItem(BaseModel):

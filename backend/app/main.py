@@ -10,14 +10,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, Query, Request, status
+from fastapi import Depends, FastAPI, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from .ai_service import search_kb, triage_ticket
-from .config import get_settings
+from .config import get_settings, validate_runtime_security
 from .db import get_db, init_db
 from .observability import get_metrics_summary, record_request_metric, tracer
 from .schemas import (
@@ -45,6 +48,7 @@ from .schemas import (
 from .security import (
     AppProblemError,
     create_access_token,
+    decode_access_token,
     get_current_user,
     hash_password,
     require_agent,
@@ -66,15 +70,37 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+def _triage_rate_limit_key(request: Request) -> str:
+    """Rate-limit AI triage per authenticated user ID, falling back to client IP."""
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        token = auth_header.split(" ", 1)[1].strip()
+        if token:
+            try:
+                user = decode_access_token(token)
+                return f"user:{user.id}"
+            except Exception:
+                pass
+    return f"ip:{get_remote_address(request)}"
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
     settings = get_settings()
+    validate_runtime_security(settings)
     app = FastAPI(
         title="SupportDesk AI — Capstone API",
         version="1.0.0",
         description="AI-enabled IT & Facilities Support Ticket Triage and Knowledge Assistant.",
         lifespan=lifespan,
     )
+
+    limiter = Limiter(
+        key_func=get_remote_address,
+        enabled=settings.rate_limit_enabled,
+        headers_enabled=True,
+    )
+    app.state.limiter = limiter
 
     app.add_middleware(
         CORSMiddleware,
@@ -128,6 +154,26 @@ def create_app() -> FastAPI:
             status_code=422,
             content=body.model_dump(),
         )
+
+    @app.exception_handler(RateLimitExceeded)
+    async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+        body = ProblemDetail(
+            type="https://supportdesk.local/errors/rate-limit-exceeded",
+            title="Rate Limit Exceeded",
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Rate limit exceeded ({exc.detail}). Please retry after a short wait.",
+            instance=str(request.url.path),
+        )
+        resp = JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content=body.model_dump(),
+        )
+        view_limit = getattr(request.state, "view_rate_limit", None)
+        if view_limit is not None:
+            resp = request.app.state.limiter._inject_headers(resp, view_limit)
+        elif "Retry-After" not in resp.headers:
+            resp.headers["Retry-After"] = "60"
+        return resp
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, _exc: Exception):
@@ -186,7 +232,13 @@ def create_app() -> FastAPI:
         return TokenResponse(access_token=token, user=user)
 
     @app.post("/api/auth/login", response_model=TokenResponse)
-    def login_user(payload: UserLogin, conn: sqlite3.Connection = Depends(get_db)):
+    @limiter.limit(settings.rate_limit_login)
+    def login_user(
+        request: Request,
+        response: Response,
+        payload: UserLogin,
+        conn: sqlite3.Connection = Depends(get_db),
+    ):
         email_clean = payload.email.strip().lower()
         row = conn.execute(
             "SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?;",
@@ -275,7 +327,10 @@ def create_app() -> FastAPI:
         return add_comment(conn, ticket_id, payload, current_user)
 
     @app.post("/api/ai/triage", response_model=AITriageResult)
+    @limiter.limit(settings.rate_limit_ai_triage, key_func=_triage_rate_limit_key)
     def api_ai_triage(
+        request: Request,
+        response: Response,
         payload: AITriageRequest,
         conn: sqlite3.Connection = Depends(get_db),
         _current_user: UserPublic = Depends(get_current_user),

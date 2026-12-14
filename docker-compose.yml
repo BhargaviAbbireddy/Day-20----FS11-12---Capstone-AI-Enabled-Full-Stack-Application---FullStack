@@ -7,8 +7,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      APP_ENV: production
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-32-byte-production-secret-key}
+      APP_ENV: ${APP_ENV:-staging}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-docker-staging-signing-key-replace-in-prod-32bytes}
       DATABASE_PATH: /app/data/supportdesk.db
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

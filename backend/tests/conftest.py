@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.ai_service import clear_kb_index_cache
 from app.db import init_db
 from app.main import create_app
 from app.observability import reset_runtime_metrics
@@ -23,6 +24,7 @@ def test_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("APP_ENV", "test")
 
     reset_runtime_metrics()
+    clear_kb_index_cache()
     init_db(str(db_file))
     app = create_app()
     with TestClient(app) as client:

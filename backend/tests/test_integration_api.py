@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
+from app.ai_service import clear_kb_index_cache
+from app.db import init_db
+from app.main import create_app
+from app.observability import reset_runtime_metrics
 from conftest import login_token
 
 
@@ -162,3 +169,52 @@ def test_ai_triage_kb_and_metrics_endpoints(test_client: TestClient):
     metrics = metrics_resp.json()
     assert metrics["total_requests"] >= 3
     assert metrics["total_ai_calls"] >= 3
+
+
+def test_rate_limiting_login_and_ai_triage_returns_429(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    db_file = tmp_path / "ratelimit_supportdesk.db"
+    monkeypatch.setenv("DATABASE_PATH", str(db_file))
+    monkeypatch.setenv("JWT_SECRET_KEY", "rate-limit-test-signing-secret-over-32-bytes")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
+    monkeypatch.setenv("RATE_LIMIT_LOGIN", "2/minute")
+    monkeypatch.setenv("RATE_LIMIT_AI_TRIAGE", "2/minute")
+
+    reset_runtime_metrics()
+    clear_kb_index_cache()
+    init_db(str(db_file))
+    app = create_app()
+
+    with TestClient(app) as client:
+        token = login_token(client, "ananya@demo.local")
+        second_login = client.post(
+            "/api/auth/login",
+            json={"email": "ananya@demo.local", "password": "DemoPass#2026"},
+        )
+        assert second_login.status_code == 200
+
+        blocked_login = client.post(
+            "/api/auth/login",
+            json={"email": "ananya@demo.local", "password": "DemoPass#2026"},
+        )
+        assert blocked_login.status_code == 429
+        assert blocked_login.json()["title"] == "Rate Limit Exceeded"
+        assert "retry-after" in {k.lower() for k in blocked_login.headers}
+
+        headers = {"Authorization": f"Bearer {token}"}
+        for _ in range(2):
+            ok_triage = client.post(
+                "/api/ai/triage",
+                headers=headers,
+                json={"title": "VPN drops often", "description": "AnyConnect disconnects on laptop."},
+            )
+            assert ok_triage.status_code == 200
+
+        blocked_triage = client.post(
+            "/api/ai/triage",
+            headers=headers,
+            json={"title": "VPN drops often", "description": "AnyConnect disconnects on laptop."},
+        )
+        assert blocked_triage.status_code == 429
+        assert blocked_triage.json()["status"] == 429

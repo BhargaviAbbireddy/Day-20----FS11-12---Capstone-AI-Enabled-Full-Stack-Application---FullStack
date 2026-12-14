@@ -1,0 +1,21 @@
+case_id,title,expected_category,predicted_category,predicted_priority,confidence,correct,schema_valid,fallback_used,model_used,latency_ms,input_tokens,output_tokens,estimated_cost_usd,masked_pii_count
+1,VPN drops every 10 minutes,network,network,high,0.78,True,True,True,fallback-rule-engine-v1,0.2,20,48,0.0,0
+2,Office Wi-Fi DNS timeout,network,network,medium,0.86,True,True,True,fallback-rule-engine-v1,0.18,22,48,0.0,0
+3,API gateway 502 outage,network,network,critical,0.78,True,True,True,fallback-rule-engine-v1,0.15,22,48,0.0,0
+4,High network latency to staging,network,network,medium,0.94,True,True,True,fallback-rule-engine-v1,0.1,24,48,0.0,0
+5,Okta MFA code rejected,access,access,critical,0.94,True,True,True,fallback-rule-engine-v1,0.09,24,48,0.0,0
+6,Need staging Postgres permissions,access,access,low,0.95,True,True,True,fallback-rule-engine-v1,0.11,22,48,0.0,0
+7,Password expired for Jira login,access,access,medium,0.86,True,True,True,fallback-rule-engine-v1,0.11,26,48,0.0,0
+8,Badge access locked on floor 3,access,access,medium,0.94,True,True,True,fallback-rule-engine-v1,0.11,30,48,0.0,0
+9,Laptop battery drains rapidly,hardware,hardware,medium,0.86,True,True,True,fallback-rule-engine-v1,0.14,28,48,0.0,0
+10,USB-C charger port sparking,hardware,hardware,critical,0.95,True,True,True,fallback-rule-engine-v1,0.09,20,48,0.0,0
+11,External monitor flickering,hardware,hardware,medium,0.86,True,True,True,fallback-rule-engine-v1,0.16,24,48,0.0,0
+12,Overheating laptop CPU fan,hardware,hardware,medium,0.94,True,True,True,fallback-rule-engine-v1,0.14,24,48,0.0,0
+13,Docker Compose fails to start,software,software,medium,0.94,True,True,True,fallback-rule-engine-v1,0.13,24,48,0.0,0
+14,Pytest dependency crash,software,software,high,0.95,True,True,True,fallback-rule-engine-v1,0.15,18,48,0.0,0
+15,VS Code extension freeze,software,software,high,0.78,True,True,True,fallback-rule-engine-v1,0.14,22,48,0.0,0
+16,Outlook desktop app crash,software,software,high,0.94,True,True,True,fallback-rule-engine-v1,0.12,24,48,0.0,0
+17,Meeting room projector no signal,facilities,facilities,medium,0.95,True,True,True,fallback-rule-engine-v1,0.1,26,48,0.0,0
+18,Conference room AC too warm,facilities,facilities,medium,0.94,True,True,True,fallback-rule-engine-v1,0.14,26,48,0.0,0
+19,Broken ergonomic desk chair,facilities,facilities,critical,0.86,True,True,True,fallback-rule-engine-v1,0.1,24,48,0.0,0
+20,Building badge reader blinking red,facilities,facilities,medium,0.86,True,True,True,fallback-rule-engine-v1,0.11,24,48,0.0,0

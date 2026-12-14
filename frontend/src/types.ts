@@ -94,6 +94,8 @@ export interface KBSearchResult {
   message: string;
   hits: KBHit[];
   latency_ms: number;
+  cache_hit?: boolean;
+  index_source?: string;
 }
 
 export interface AITelemetryItem {

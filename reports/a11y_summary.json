@@ -1,0 +1,34 @@
+{
+  "lighthouse_scores": {
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  "axe_wcag_views": {
+    "login_view": {
+      "passes": 32,
+      "violations_count": 0,
+      "violations": []
+    },
+    "employee_ticket_queue": {
+      "passes": 39,
+      "violations_count": 0,
+      "violations": []
+    },
+    "create_ticket_modal": {
+      "passes": 44,
+      "violations_count": 0,
+      "violations": []
+    },
+    "kb_assistant_view": {
+      "passes": 34,
+      "violations_count": 0,
+      "violations": []
+    },
+    "agent_observability_view": {
+      "passes": 36,
+      "violations_count": 0,
+      "violations": []
+    }
+  }
+}

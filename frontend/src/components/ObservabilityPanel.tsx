@@ -82,16 +82,17 @@ export const ObservabilityPanel: React.FC<ObservabilityPanelProps> = ({ token })
       <h3 className="section-subhead">Recent AI Telemetry Events</h3>
       <div className="table-wrap">
         <table className="data-table">
+          <caption className="sr-only">Recent AI invocation telemetry events</caption>
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Endpoint</th>
-              <th>Model / Engine</th>
-              <th>Fallback</th>
-              <th>Latency</th>
-              <th>Tokens (In/Out)</th>
-              <th>PII Masked</th>
-              <th>Cost (USD)</th>
+              <th scope="col">ID</th>
+              <th scope="col">Endpoint</th>
+              <th scope="col">Model / Engine</th>
+              <th scope="col">Fallback</th>
+              <th scope="col">Latency</th>
+              <th scope="col">Tokens (In/Out)</th>
+              <th scope="col">PII Masked</th>
+              <th scope="col">Cost (USD)</th>
             </tr>
           </thead>
           <tbody>

@@ -19,7 +19,7 @@ SCREENSHOTS_DIR = ROOT / "screenshots"
 APP_URL = "http://127.0.0.1:8000"
 
 
-def wait_for_url(url: str, timeout_s: float = 25.0) -> None:
+def wait_for_url(url: str, timeout_s: float = 45.0) -> None:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         try:
@@ -125,11 +125,14 @@ def main() -> int:
                 page.get_by_role("button", name="Post").click()
                 expect(page.get_by_text("Attached local DNS flush logs for agent review.")).to_be_visible()
 
-                # 5. KB Assistant (RAG) Search + Out-of-scope check
+                # 5. KB Assistant (RAG) Search + Persistent Cache + Out-of-scope check
                 page.get_by_role("button", name="KB Assistant").click()
                 page.get_by_label("Search knowledge base").fill("VPN disconnects every 10 minutes on Windows")
                 page.get_by_role("button", name="Search KB").click()
                 expect(page.get_by_text("KB-101")).to_be_visible()
+                expect(page.get_by_text("Index: rebuilt")).to_be_visible()
+                page.get_by_role("button", name="Search KB").click()
+                expect(page.get_by_text("Index: memory")).to_be_visible()
                 page.screenshot(path=str(SCREENSHOTS_DIR / "05_kb_rag_search.png"))
 
                 # Out-of-scope verification

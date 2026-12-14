@@ -95,6 +95,11 @@ export const KbSearchPanel: React.FC<KbSearchPanelProps> = ({ token }) => {
           <div className="kb-status-row">
             <strong>{result.message}</strong>
             <span className="pill">{result.latency_ms} ms</span>
+            {result.index_source && (
+              <span className={`pill ${result.cache_hit ? 'pill-success' : 'pill-info'}`}>
+                Index: {result.index_source}
+              </span>
+            )}
           </div>
 
           {!result.found ? (

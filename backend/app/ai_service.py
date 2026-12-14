@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sqlite3
 import time
+from dataclasses import dataclass
+from pathlib import Path
+from threading import Lock
 from typing import Any
 
+import numpy as np
 from openai import OpenAI
 from pydantic import ValidationError
-from sklearn.feature_extraction.text import TfidfVectorizer
+from scipy.sparse import csr_matrix
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.preprocessing import normalize
 
 from .config import Settings, get_settings
 from .observability import record_ai_telemetry, tracer
@@ -239,23 +246,165 @@ def triage_ticket(
         return result
 
 
+@dataclass
+class _CachedKBIndex:
+    """In-memory representation of the persistent TF-IDF KB vector index."""
+
+    signature: str
+    documents: list[dict[str, str]]
+    vocabulary: dict[str, int]
+    idf: np.ndarray
+    doc_matrix: csr_matrix
+
+
+_kb_cache_lock = Lock()
+_kb_memory_cache: dict[str, _CachedKBIndex] = {}
+
+
+def clear_kb_index_cache() -> None:
+    """Clear the in-memory KB index cache (useful for restart simulation tests)."""
+    with _kb_cache_lock:
+        _kb_memory_cache.clear()
+
+
+def _resolve_kb_cache_path(conn: sqlite3.Connection) -> tuple[str, Path | None]:
+    """Return a stable cache key and optional disk cache path next to the SQLite DB."""
+    rows = conn.execute("PRAGMA database_list;").fetchall()
+    db_file = ""
+    for row in rows:
+        if row["name"] == "main":
+            db_file = str(row["file"] or "")
+            break
+    if not db_file:
+        return ":memory:", None
+    resolved = Path(db_file).resolve()
+    return str(resolved), resolved.with_name("kb_index_cache.json")
+
+
+def _build_kb_corpus_signature(documents: list[dict[str, str]]) -> str:
+    payload = json.dumps(documents, sort_keys=True, ensure_ascii=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _load_kb_index_from_disk(cache_path: Path, signature: str) -> _CachedKBIndex | None:
+    """Load persisted TF-IDF vocabulary, IDF weights, and CSR matrix if signature matches."""
+    if not cache_path.is_file():
+        return None
+    try:
+        raw = json.loads(cache_path.read_text(encoding="utf-8"))
+        if raw.get("signature") != signature:
+            return None
+        shape = tuple(int(x) for x in raw["shape"])
+        doc_matrix = csr_matrix(
+            (
+                np.asarray(raw["matrix_data"], dtype=np.float64),
+                np.asarray(raw["matrix_indices"], dtype=np.int32),
+                np.asarray(raw["matrix_indptr"], dtype=np.int32),
+            ),
+            shape=shape,
+        )
+        vocabulary = {str(k): int(v) for k, v in raw["vocabulary"].items()}
+        idf = np.asarray(raw["idf"], dtype=np.float64)
+        documents = list(raw["documents"])
+        return _CachedKBIndex(
+            signature=signature,
+            documents=documents,
+            vocabulary=vocabulary,
+            idf=idf,
+            doc_matrix=doc_matrix,
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _save_kb_index_to_disk(cache_path: Path, index: _CachedKBIndex) -> None:
+    """Persist fitted TF-IDF vocabulary, IDF weights, and CSR matrix safely as JSON."""
+    public_docs = [
+        {
+            "id": d["id"],
+            "title": d["title"],
+            "category": d["category"],
+            "solution": d["solution"],
+            "source_type": d["source_type"],
+        }
+        for d in index.documents
+    ]
+    payload = {
+        "signature": index.signature,
+        "documents": public_docs,
+        "vocabulary": index.vocabulary,
+        "idf": index.idf.tolist(),
+        "shape": [int(index.doc_matrix.shape[0]), int(index.doc_matrix.shape[1])],
+        "matrix_data": index.doc_matrix.data.tolist(),
+        "matrix_indices": index.doc_matrix.indices.tolist(),
+        "matrix_indptr": index.doc_matrix.indptr.tolist(),
+    }
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _get_or_build_kb_index(
+    conn: sqlite3.Connection,
+    documents: list[dict[str, str]],
+) -> tuple[_CachedKBIndex, bool, str]:
+    """Return cached or freshly built TF-IDF index along with cache metadata."""
+    signature = _build_kb_corpus_signature(documents)
+    cache_key, cache_path = _resolve_kb_cache_path(conn)
+
+    with _kb_cache_lock:
+        mem_entry = _kb_memory_cache.get(cache_key)
+        if mem_entry is not None and mem_entry.signature == signature:
+            return mem_entry, True, "memory"
+
+        if cache_path is not None:
+            disk_entry = _load_kb_index_from_disk(cache_path, signature)
+            if disk_entry is not None:
+                _kb_memory_cache[cache_key] = disk_entry
+                return disk_entry, True, "disk"
+
+        corpus = [doc["corpus_text"] for doc in documents]
+        vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
+        doc_matrix = vectorizer.fit_transform(corpus)
+        built = _CachedKBIndex(
+            signature=signature,
+            documents=[
+                {
+                    "id": d["id"],
+                    "title": d["title"],
+                    "category": d["category"],
+                    "solution": d["solution"],
+                    "source_type": d["source_type"],
+                }
+                for d in documents
+            ],
+            vocabulary={str(k): int(v) for k, v in vectorizer.vocabulary_.items()},
+            idf=np.asarray(vectorizer.idf_, dtype=np.float64),
+            doc_matrix=doc_matrix,
+        )
+        _kb_memory_cache[cache_key] = built
+        if cache_path is not None:
+            _save_kb_index_to_disk(cache_path, built)
+        return built, False, "rebuilt"
+
+
 def search_kb(
     conn: sqlite3.Connection,
     query: str,
     top_k: int = 3,
     min_score: float = 0.12,
 ) -> KBSearchResult:
-    """Retrieve top-K grounded KB articles or resolved tickets via TF-IDF cosine similarity."""
+    """Retrieve top-K grounded KB articles or resolved tickets via persistent TF-IDF cache."""
     start = time.perf_counter()
-    with tracer.start_as_current_span("ai.kb_search"):
+    with tracer.start_as_current_span("ai.kb_search") as span:
         kb_rows = conn.execute(
-            "SELECT id, title, category, content, resolution_steps FROM kb_articles;"
+            "SELECT id, title, category, content, resolution_steps FROM kb_articles ORDER BY id ASC;"
         ).fetchall()
         ticket_rows = conn.execute(
             """
             SELECT id, title, category, description
             FROM tickets
-            WHERE status IN ('resolved', 'closed');
+            WHERE status IN ('resolved', 'closed')
+            ORDER BY id ASC;
             """
         ).fetchall()
 
@@ -291,15 +440,26 @@ def search_kb(
                 message="Knowledge base is empty.",
                 hits=[],
                 latency_ms=round(elapsed_ms, 2),
+                cache_hit=False,
+                index_source="rebuilt",
             )
 
-        corpus = [doc["corpus_text"] for doc in documents]
-        vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
-        matrix = vectorizer.fit_transform(corpus + [query])
-        sims = cosine_similarity(matrix[-1:], matrix[:-1]).flatten()
+        index, cache_hit, index_source = _get_or_build_kb_index(conn, documents)
+        span.set_attribute("kb.cache_hit", cache_hit)
+        span.set_attribute("kb.index_source", index_source)
+
+        count_vec = CountVectorizer(
+            vocabulary=index.vocabulary,
+            stop_words="english",
+            ngram_range=(1, 2),
+        )
+        query_counts = count_vec.transform([query])
+        query_weighted = query_counts.multiply(index.idf)
+        query_matrix = normalize(query_weighted, norm="l2")
+        sims = cosine_similarity(query_matrix, index.doc_matrix).flatten()
 
         ranked = sorted(
-            zip(documents, sims),
+            zip(index.documents, sims),
             key=lambda item: float(item[1]),
             reverse=True,
         )
@@ -324,6 +484,8 @@ def search_kb(
                 message="No matching knowledge base article found. Please submit a ticket for agent review.",
                 hits=[],
                 latency_ms=round(elapsed_ms, 2),
+                cache_hit=cache_hit,
+                index_source=index_source,
             )
 
         return KBSearchResult(
@@ -332,4 +494,6 @@ def search_kb(
             message=f"Found {len(hits)} grounded knowledge base match(es).",
             hits=hits,
             latency_ms=round(elapsed_ms, 2),
+            cache_hit=cache_hit,
+            index_source=index_source,
         )

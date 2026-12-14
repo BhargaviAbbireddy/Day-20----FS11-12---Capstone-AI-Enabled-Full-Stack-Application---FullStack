@@ -108,6 +108,9 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <header className="topbar">
         <div className="topbar-left">
           <span className="brand-badge">AI</span>
@@ -121,6 +124,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             className={activeTab === 'tickets' ? 'nav-btn active' : 'nav-btn'}
+            aria-current={activeTab === 'tickets' ? 'page' : undefined}
             onClick={() => setActiveTab('tickets')}
           >
             Ticket Queue
@@ -128,6 +132,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             className={activeTab === 'kb' ? 'nav-btn active' : 'nav-btn'}
+            aria-current={activeTab === 'kb' ? 'page' : undefined}
             onClick={() => setActiveTab('kb')}
           >
             KB Assistant
@@ -136,6 +141,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               className={activeTab === 'observability' ? 'nav-btn active' : 'nav-btn'}
+              aria-current={activeTab === 'observability' ? 'page' : undefined}
               onClick={() => setActiveTab('observability')}
             >
               Observability
@@ -156,7 +162,7 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      <main className="main-container">
+      <main id="main-content" className="main-container" tabIndex={-1}>
         {ticketData && <KpiStrip summary={ticketData.summary} />}
 
         {activeTab === 'tickets' && (
@@ -263,6 +269,7 @@ export const App: React.FC = () => {
                           className={`ticket-card-btn ${
                             selectedTicket?.id === t.id ? 'selected' : ''
                           }`}
+                          aria-pressed={selectedTicket?.id === t.id}
                           onClick={() => setSelectedTicket(t)}
                         >
                           <div className="ticket-card-top">
@@ -329,6 +336,10 @@ export const App: React.FC = () => {
           <ObservabilityPanel token={token} />
         )}
       </main>
+
+      <footer className="app-footer muted small">
+        SupportDesk AI • Spec-Driven Full-Stack Capstone • Synthetic Training Data Only
+      </footer>
 
       {showCreateModal && (
         <CreateTicketModal

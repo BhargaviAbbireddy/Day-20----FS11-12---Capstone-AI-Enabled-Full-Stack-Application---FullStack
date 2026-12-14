@@ -6,8 +6,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from app.ai_service import mask_pii, search_kb, triage_ticket
-from app.config import Settings
+import pytest
+
+from app.ai_service import clear_kb_index_cache, mask_pii, search_kb, triage_ticket
+from app.config import Settings, validate_runtime_security
 from app.db import get_connection, init_db
 from app.schemas import Role, TicketPriority, UserPublic
 from app.security import create_access_token, decode_access_token, hash_password, verify_password
@@ -156,3 +158,102 @@ def test_kb_search_handles_in_scope_and_out_of_scope(tmp_path: Path):
         assert out_of_scope.hits == []
     finally:
         conn.close()
+
+
+def test_kb_persistent_cache_reload_and_invalidation(tmp_path: Path):
+    db_file = tmp_path / "unit_kb_cache.db"
+    init_db(str(db_file))
+    conn = get_connection(str(db_file))
+    try:
+        clear_kb_index_cache()
+        first = search_kb(conn, "VPN disconnects every 10 minutes on Windows")
+        assert first.found is True
+        assert first.cache_hit is False
+        assert first.index_source == "rebuilt"
+        cache_file = tmp_path / "kb_index_cache.json"
+        assert cache_file.is_file()
+
+        second = search_kb(conn, "VPN disconnects every 10 minutes on Windows")
+        assert second.cache_hit is True
+        assert second.index_source == "memory"
+        assert second.hits[0].score == first.hits[0].score
+
+        clear_kb_index_cache()
+        reloaded = search_kb(conn, "VPN disconnects every 10 minutes on Windows")
+        assert reloaded.cache_hit is True
+        assert reloaded.index_source == "disk"
+        assert reloaded.hits[0].id == first.hits[0].id
+        assert reloaded.hits[0].score == first.hits[0].score
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        conn.execute(
+            """
+            INSERT INTO tickets (
+                title, description, category, priority, status, sla_due_at,
+                created_by, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                "Zscaler proxy cert renewal guide",
+                "Import corporate Zscaler root certificate bundle into Python certifi store.",
+                "network",
+                "low",
+                "resolved",
+                now_iso,
+                1,
+                now_iso,
+                now_iso,
+            ),
+        )
+        conn.commit()
+
+        after_insert = search_kb(conn, "Zscaler proxy cert renewal guide")
+        assert after_insert.cache_hit is False
+        assert after_insert.index_source == "rebuilt"
+        assert after_insert.found is True
+        assert any(hit.source_type == "resolved_ticket" for hit in after_insert.hits)
+    finally:
+        conn.close()
+
+
+def test_production_secret_guard_rejects_default_and_short_keys():
+    insecure = Settings(
+        app_env="production",
+        jwt_secret_key="dev-only-local-capstone-signing-key-change-in-prod",
+        jwt_algorithm="HS256",
+        access_token_expire_minutes=30,
+        database_path=":memory:",
+        cors_origins=["http://localhost:3000"],
+        openai_api_key="",
+        openai_model="gpt-4o-mini",
+        llm_timeout_seconds=5.0,
+    )
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
+        validate_runtime_security(insecure)
+
+    too_short = Settings(
+        app_env="production",
+        jwt_secret_key="too-short-secret",
+        jwt_algorithm="HS256",
+        access_token_expire_minutes=30,
+        database_path=":memory:",
+        cors_origins=["http://localhost:3000"],
+        openai_api_key="",
+        openai_model="gpt-4o-mini",
+        llm_timeout_seconds=5.0,
+    )
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
+        validate_runtime_security(too_short)
+
+    valid = Settings(
+        app_env="production",
+        jwt_secret_key="prod-only-strong-random-signing-secret-over-32-bytes",
+        jwt_algorithm="HS256",
+        access_token_expire_minutes=30,
+        database_path=":memory:",
+        cors_origins=["http://localhost:3000"],
+        openai_api_key="",
+        openai_model="gpt-4o-mini",
+        llm_timeout_seconds=5.0,
+    )
+    validate_runtime_security(valid)

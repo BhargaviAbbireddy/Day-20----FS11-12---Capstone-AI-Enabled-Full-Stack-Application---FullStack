@@ -4,8 +4,8 @@
   --border: #e2e8f0;
   --text: #0f172a;
   --muted: #475569;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
   --ai: #0f766e;
   --ai-hover: #115e59;
   --danger: #dc2626;
@@ -37,6 +37,28 @@ body {
   height: 1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--primary);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+::placeholder {
+  color: #526071;
+  opacity: 1;
 }
 
 .muted {
@@ -541,7 +563,7 @@ select {
 }
 
 .badge-overdue {
-  background: #dc2626;
+  background: #b91c1c;
   color: #fff;
 }
 
@@ -864,4 +886,11 @@ select {
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
   border-radius: 8px;
+}
+
+.app-footer {
+  text-align: center;
+  padding: 12px 24px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }

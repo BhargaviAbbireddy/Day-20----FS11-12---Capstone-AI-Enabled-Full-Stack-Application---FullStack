@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import type { AITriageResult, TicketCategory, TicketOut, TicketPriority } from '../types';
 
@@ -31,6 +31,18 @@ export const CreateTicketModal: React.FC<CreateTicketModalProps> = ({
   const [triageLoading, setTriageLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    titleInputRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const handleRunTriage = async () => {
     if (title.trim().length < 4 || description.trim().length < 8) {
@@ -91,6 +103,7 @@ export const CreateTicketModal: React.FC<CreateTicketModalProps> = ({
           <div className="field">
             <label htmlFor="ticket-title">Issue Title</label>
             <input
+              ref={titleInputRef}
               id="ticket-title"
               type="text"
               required
