@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef2ff"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1120" height="640" fill="url(#bgGrad)" rx="12"/>
+
+  <!-- Header -->
+  <text x="560" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">SupportDesk AI — Full-Stack Capstone Architecture</text>
+  <text x="560" y="60" text-anchor="middle" font-size="13" fill="#475569">React + TypeScript SPA  |  FastAPI + JWT RBAC  |  AI Triage (PII Masking + Fallback)  |  RAG KB  |  OpenTelemetry + SQLite</text>
+
+  <!-- Layer 1: Client -->
+  <rect x="40" y="88" width="230" height="440" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="40" y="88" width="230" height="40" rx="12" fill="#1e40af"/>
+  <rect x="40" y="114" width="230" height="14" fill="#1e40af"/>
+  <text x="155" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1. Frontend (React + Vite)</text>
+
+  <rect x="58" y="146" width="194" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="155" y="169" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Auth &amp; Role Shell</text>
+  <text x="155" y="187" text-anchor="middle" font-size="11" fill="#334155">Employee / Agent JWT Login</text>
+
+  <rect x="58" y="218" width="194" height="68" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="155" y="241" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Ticket Desk &amp; Filters</text>
+  <text x="155" y="259" text-anchor="middle" font-size="11" fill="#334155">SLA Badges, Status Transitions,</text>
+  <text x="155" y="274" text-anchor="middle" font-size="11" fill="#334155">Comments &amp; Pagination</text>
+
+  <rect x="58" y="300" width="194" height="72" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="155" y="323" text-anchor="middle" font-size="12.5" font-weight="700" fill="#166534">AI Triage + Human Override</text>
+  <text x="155" y="341" text-anchor="middle" font-size="11" fill="#334155">Suggested Category/Priority,</text>
+  <text x="155" y="356" text-anchor="middle" font-size="11" fill="#334155">PII Mask Banner, Accept/Edit</text>
+
+  <rect x="58" y="386" width="194" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="155" y="409" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">KB RAG Assistant</text>
+  <text x="155" y="427" text-anchor="middle" font-size="11" fill="#334155">Top-3 Cited Solutions + Scores</text>
+
+  <rect x="58" y="458" width="194" height="54" rx="8" fill="#faf5ff" stroke="#d8b4fe"/>
+  <text x="155" y="480" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6b21a8">Telemetry View (Agent)</text>
+  <text x="155" y="498" text-anchor="middle" font-size="11" fill="#334155">p95 Latency, Tokens &amp; Cost ($)</text>
+
+  <!-- Arrow Client -> API -->
+  <line x1="270" y1="280" x2="324" y2="280" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+  <text x="297" y="266" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">REST</text>
+  <text x="297" y="298" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">JSON</text>
+
+  <!-- Layer 2: API Gateway & Services -->
+  <rect x="328" y="88" width="440" height="440" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="328" y="88" width="440" height="40" rx="12" fill="#0f766e"/>
+  <rect x="328" y="114" width="440" height="14" fill="#0f766e"/>
+  <text x="548" y="113" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2. Backend API Layer (FastAPI + Python)</text>
+
+  <!-- Middleware Strip -->
+  <rect x="348" y="146" width="400" height="56" rx="8" fill="#f0fdfa" stroke="#5eead4"/>
+  <text x="548" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">Security &amp; Observability Middleware</text>
+  <text x="548" y="187" text-anchor="middle" font-size="11" fill="#334155">JWT Verify (401)  •  RBAC (403)  •  OpenTelemetry Trace  •  RFC 7807 Errors</text>
+
+  <!-- Core Ticket & SLA Service -->
+  <rect x="348" y="218" width="192" height="140" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="444" y="241" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Ticket &amp; SLA Service</text>
+  <text x="444" y="263" text-anchor="middle" font-size="11" fill="#334155">• CRUD + Pagination/Filter</text>
+  <text x="444" y="282" text-anchor="middle" font-size="11" fill="#334155">• Allowed Status Transitions</text>
+  <text x="444" y="301" text-anchor="middle" font-size="11" fill="#334155">• SLA Deadlines (4h–72h)</text>
+  <text x="444" y="320" text-anchor="middle" font-size="11" fill="#334155">• IDOR Ownership Guard</text>
+  <text x="444" y="339" text-anchor="middle" font-size="11" fill="#334155">• Comments Audit Thread</text>
+
+  <!-- AI Triage Pipeline -->
+  <rect x="556" y="218" width="192" height="196" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="652" y="241" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">AI Triage Service</text>
+  <rect x="570" y="254" width="164" height="28" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="652" y="272" text-anchor="middle" font-size="10.8" font-weight="600" fill="#78350f">1. Regex PII Masker</text>
+  <rect x="570" y="290" width="164" height="28" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="652" y="308" text-anchor="middle" font-size="10.8" font-weight="600" fill="#78350f">2. Injection Delimiter Guard</text>
+  <rect x="570" y="326" width="164" height="36" rx="5" fill="#ffffff" stroke="#d97706"/>
+  <text x="652" y="342" text-anchor="middle" font-size="10.5" font-weight="600" fill="#78350f">3. OpenAI SDK (Timeout/Retry)</text>
+  <text x="652" y="356" text-anchor="middle" font-size="10" fill="#92400e">or Deterministic Fallback</text>
+  <rect x="570" y="370" width="164" height="30" rx="5" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="652" y="389" text-anchor="middle" font-size="10.8" font-weight="600" fill="#166534">4. Pydantic Schema Validate</text>
+
+  <!-- KB Search Service -->
+  <rect x="348" y="372" width="192" height="72" rx="8" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="444" y="395" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3730a3">RAG KB Search Engine</text>
+  <text x="444" y="414" text-anchor="middle" font-size="11" fill="#334155">TF-IDF Cosine Top-3 Citations</text>
+  <text x="444" y="431" text-anchor="middle" font-size="11" fill="#334155">Threshold Out-of-Scope Guard</text>
+
+  <!-- Telemetry Collector -->
+  <rect x="348" y="458" width="400" height="54" rx="8" fill="#faf5ff" stroke="#d8b4fe"/>
+  <text x="548" y="480" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6b21a8">Metrics &amp; Structured Logger (/health &amp; /api/metrics)</text>
+  <text x="548" y="498" text-anchor="middle" font-size="10.2" fill="#334155">Captures request_id, p95 latency, prompt/completion tokens, USD cost, fallback rate</text>
+
+  <!-- Arrows API -> Storage & LLM -->
+  <line x1="768" y1="295" x2="824" y2="210" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="768" y1="380" x2="824" y2="410" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3: External LLM & Data & DevOps -->
+  <rect x="828" y="88" width="252" height="170" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="828" y="88" width="252" height="38" rx="12" fill="#b45309"/>
+  <rect x="828" y="112" width="252" height="14" fill="#b45309"/>
+  <text x="954" y="112" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">3. LLM Provider (Optional)</text>
+  <text x="954" y="152" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">OpenAI API (gpt-4o-mini)</text>
+  <text x="954" y="174" text-anchor="middle" font-size="11" fill="#475569">• Env-configured API key</text>
+  <text x="954" y="193" text-anchor="middle" font-size="11" fill="#475569">• Strict JSON Response Format</text>
+  <text x="954" y="212" text-anchor="middle" font-size="11" fill="#475569">• PII-scrubbed payloads only</text>
+  <text x="954" y="231" text-anchor="middle" font-size="11" fill="#b45309">• Auto-fallback on offline / 429</text>
+
+  <rect x="828" y="276" width="252" height="252" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="828" y="276" width="252" height="38" rx="12" fill="#334155"/>
+  <rect x="828" y="300" width="252" height="14" fill="#334155"/>
+  <text x="954" y="300" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">4. Persistence (SQLite DB)</text>
+  <text x="954" y="338" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Parameterized Queries Only</text>
+  <rect x="848" y="352" width="212" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="954" y="370" text-anchor="middle" font-size="11" fill="#1e293b">users (id, email, bcrypt_hash, role)</text>
+  <rect x="848" y="388" width="212" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="954" y="406" text-anchor="middle" font-size="11" fill="#1e293b">tickets (status, priority, sla_due_at)</text>
+  <rect x="848" y="424" width="212" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="954" y="442" text-anchor="middle" font-size="11" fill="#1e293b">comments (ticket_id, author_id)</text>
+  <rect x="848" y="460" width="212" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="954" y="478" text-anchor="middle" font-size="11" fill="#1e293b">kb_articles &amp; ai_telemetry</text>
+
+  <!-- Bottom DevOps & QA Strip -->
+  <rect x="40" y="550" width="1040" height="66" rx="10" fill="#0f172a" filter="url(#shadow)"/>
+  <text x="560" y="576" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">5. Quality, Security &amp; Deployment Pipeline</text>
+  <text x="560" y="598" text-anchor="middle" font-size="11.5" fill="#cbd5e1">pytest Unit &amp; Integration Tests  •  Playwright Browser E2E  •  SAST &amp; Dependency Audit  •  Docker Compose  •  GitHub Actions CI</text>
+</svg>
